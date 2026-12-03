@@ -5,3 +5,5 @@ RUN --mount=type=secret,id=build_ca python3 /tmp/download_jars.py && mkdir -p /c
 USER 185
 WORKDIR /app
 ENV PYTHONPATH=/app PYTHONDONTWRITEBYTECODE=1
+ARG KITCHEN_BUILD_INPUTS
+LABEL kitchen.build.inputs=$KITCHEN_BUILD_INPUTS

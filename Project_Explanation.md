@@ -62,7 +62,7 @@ Follow the **solid arrows** to trace a dish. All three topics live on one Kafka 
 ## 4. Project Startup
 
 1. **Open `Start_Project.bat`.** It opens the project folder and calls `scripts/start.ps1`. PowerShell checks Docker and Compose, attempts to start Docker Desktop if needed, and waits up to three minutes for the engine.
-2. **Prepare the images.** The script creates a local SQL password in `.env` on first use and checks the Compose file. An image is the packaged software. A container is a running copy. Docker builds the Python and Spark images with their libraries and drivers, and downloads missing service images.
+2. **Prepare the images.** The launcher reuses local service images and matching Python and Spark builds. It downloads missing images and builds changed dependencies. An image is the packaged software. A container is a running copy. For a new ZIP, use the original private `.env`. The launcher can recover a missing password file from the existing SQL container. A fresh setup gets a new password.
 3. **Start the independent services.** Kafka, NiFi and SQL Server can start in parallel. Once Kafka is healthy, the topic setup creates the three topics if needed, and Kafka UI can start. Once SQL is healthy, the schema setup creates `RestaurantDB`, its tables and its control row if needed.
 4. **Connect the services.** NiFi flow setup waits for NiFi and the topics. It enables services, connects processors and starts the flow. Spark and the simulator both wait for the flow and the database schema. The dashboard needs the schema and can start while other services are getting ready.
 5. **Check before opening the browser.** Compose waits for health checks. A readiness script checks SQL tables, the simulator heartbeat, Kafka partitions, NiFi processors and services, Spark UI, Kafka UI and Streamlit. The launcher also checks the host web addresses before opening the dashboard.
@@ -295,6 +295,8 @@ stateDiagram-v2
 | Simulation Speed | Apply 1×, 2×, 5× or 10×. The worker multiplies elapsed real time by speed. A change keeps existing simulated due times. |
 
 Each click includes the session and state that the browser last saw. The database lock lets only a matching command change them. A change to state or settings increments a **revision**. When the worker sees a new revision, it skips charging the interval that crossed the change. This keeps paused time out of cooking time.
+
+**Reset All** is available in Simulation Control while the launcher window is open. Confirm the permanent deletion of all project days. The launcher removes the project containers and their data volumes, then creates the database, topics and flow again using the local images. It checks that the kitchen is empty before the next demonstration.
 
 ## 13. Restaurant Closing and End-of-Day Analysis
 

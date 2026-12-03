@@ -196,7 +196,7 @@ The primary source continuously generates orders. The repository also includes a
 
 In the live Spark job, select/from_json, where and row-wise withColumn are **narrow** transformations. Each output row uses data from its own input partition. groupBy followed by agg for category averages and station counts is **wide** when groups span partitions. Spark shuffles partial results by grouping key before final aggregation. A Kafka partition, a dataset file, and a Spark execution partition have different roles.
 
-For a short classroom demonstration, run `docker compose run --rm --no-deps spark /opt/spark/bin/spark-submit --master local[2] /app/dataset/analyze.py` in the checkout after building the Spark image. Find Filter and Project in the printed physical plan, followed by Exchange (hash partitioning) for the wide aggregation. The two files together yield Burgers 6, Drinks 4, Pizza 3, Fried Food 2 and Salads 2. The live job continues to consume kitchen.cleaned.
+For a short classroom demonstration, run `docker compose run --rm --no-deps spark /opt/spark/bin/spark-submit --master local[2] /app/dataset/analyze.py` in the checkout after building the Spark image. Find Filter and Project in the printed physical plan, followed by Exchange (hash partitioning) for the wide aggregation. The two files together yield five burgers, five drinks, five fried-food items, three salads and two pizzas. The live job continues to consume kitchen.cleaned.
 
 {{source dataset/generate.py}}
 
@@ -337,7 +337,7 @@ The shared Python image provides the simulator, schema installer and dashboard w
 
 {{source requirements.txt}}
 
-**Start_Project.bat** changes to its own directory and invokes PowerShell. **Test-Engine** checks Docker readiness; **Check-Exit** turns a nonzero native command result into a specific startup failure. The script opens Docker Desktop if needed, waits up to three minutes, generates a random local SQL password only on first launch, builds the images and allows ten minutes for service health. It runs the functional checks and probes the host endpoints. **Stop_Project.bat** issues a normal Compose stop. For Linux, **configure.py** generates the equivalent private environment file.
+**Start_Project.bat** changes to its own directory and invokes PowerShell. **Get-Engine** checks Docker readiness; **Check-Exit** turns a nonzero native command result into a specific startup failure. The script opens Docker Desktop if needed, waits up to three minutes, recovers the SQL password from an existing project container when needed and creates a random password for a fresh project. It reuses local images, pulls missing images and rebuilds changed build inputs. It checks SQL login readiness before starting dependent services. Keep the console open for the Reset All button in Simulation Control. Confirming Reset All removes the project containers and their data volumes and starts a fresh kitchen after checking the empty tables, topics and queues. It runs the functional checks and probes the host endpoints. **Stop_Project.bat** issues a normal Compose stop. For Linux, **configure.py** generates the equivalent private environment file.
 
 {{source Start_Project.bat}}
 

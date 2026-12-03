@@ -4,6 +4,7 @@ import streamlit as st
 import pyodbc
 from dashboard.data import control_state, day_data, with_times, read
 from dashboard.monitor import monitor
+from dashboard.reset import CONTROL, reset_controls
 from simulator.control import command
 from simulator.kitchen import CONFIG, STATIONS
 
@@ -192,6 +193,9 @@ def alerts(data):
 
 
 def render():
+    if (CONTROL / "resetting").exists():
+        st.info("Reset All is restarting the kitchen. Wait for the launcher to report Ready.")
+        return
     state = control_state()
     clock = (
         pd.to_datetime(state.sim_time, unit="s", utc=True)
@@ -202,6 +206,7 @@ def render():
     if page in ("Simulation Control", "Overview"):
         controls(state)
     if page == "Simulation Control":
+        reset_controls()
         return
     sessions = read(
         "SELECT session_id,opened_at,closed_at,status FROM SimulationSessions ORDER BY opened_at DESC,session_id"

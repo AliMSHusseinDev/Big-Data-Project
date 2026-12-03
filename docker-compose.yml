@@ -74,7 +74,7 @@ services:
     volumes: ["sql-data:/var/opt/mssql"]
     healthcheck:
       <<: *check
-      test: ["CMD-SHELL", 'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q "SELECT 1" -b > /dev/null']
+      test: ["CMD-SHELL", 'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -l 4 -Q "SET NOCOUNT ON; SELECT 1" -b']
   schema:
     <<: *app
     build: .
@@ -108,6 +108,7 @@ services:
     restart: unless-stopped
   dashboard:
     <<: *app
+    volumes: [".:/app:ro", "./.local/control-${COMPOSE_PROJECT_NAME}:/run/kitchen-control"]
     command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0"]
     ports: ["127.0.0.1:8501:8501"]
     depends_on:

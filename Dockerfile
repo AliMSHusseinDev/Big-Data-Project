@@ -14,3 +14,5 @@ RUN --mount=type=secret,id=build_ca,mode=0444 \
     pip install --cert "$ca" --no-cache-dir -r /build/requirements.txt; \
     rm -rf /var/lib/apt/lists/* /tmp/driver.deb
 ENV PYTHONPATH=/app PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ARG KITCHEN_BUILD_INPUTS
+LABEL kitchen.build.inputs=$KITCHEN_BUILD_INPUTS

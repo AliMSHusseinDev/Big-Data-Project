@@ -1,5 +1,11 @@
 # Verification report
 
+## Launcher and Reset All, 4 December 2026
+
+One isolated smoke test ran with PowerShell 7 on Linux. It reused the installed Python, Spark and Python base images, recovered a fixture login from the old container, and confirmed the real Streamlit Reset All button. Six project-owned Docker volumes contained old-day markers, including a sample orders database. The reset removed those volumes and recreated all six empty using local images. The fixture used SQLite for the sample orders. The production SQL Server image pull returned Forbidden. The Windows BAT and full SQL Server reset still require verification on Windows.
+
+On Windows, extract the ZIP, copy the original private `.env`, run Start_Project.bat and keep its window open. To verify the destructive path, use a disposable business day in a project whose entire history you intend to erase. In Simulation Control confirm Reset All. Wait for Ready, then verify that Overview offers Start Simulation, End-of-Day Analysis has no days, and all three Kafka topics are empty.
+
 ## Simulation balance and routing checked on 28 November 2026
 
 The simulator ran 20 seeded business days per scenario, each with exactly 128 orders. All queues drained. A late item took longer than its station SLA from PREPARING to READY. An affected order contained at least one late item.

@@ -5,10 +5,10 @@ A five-station restaurant streams item lifecycle events through **Kafka → NiFi
 ## Run on Windows
 
 1. Install Docker Desktop with the WSL 2 Linux container engine on an x86-64 Windows machine. Use Docker Compose 2.24.4 or later. Allow roughly 10–12 GB RAM and 25 GB free disk for the images and persistent volumes. SSMS is optional.
-2. Clone or extract the complete project. Double-click **Start_Project.bat**. Keep the console open while Docker downloads images, builds drivers, initializes the schema, deploys the NiFi flow and starts the streaming query. The launcher generates a unique local SQL password in `.env` on first use.
+2. Clone or extract the complete project. Double-click **Start_Project.bat**. The launcher checks Docker’s local Linux/amd64 images, downloads missing service images, and builds a local image when its dependencies or recipe need an update. Extracting a new ZIP on the same Docker engine can reuse those images. Keep the launcher window open for Reset All.
 3. The launcher checks the streaming job, NiFi processors, topic metadata, simulator heartbeat, SQL tables and web endpoints. It opens the dashboard after those checks pass.
 4. Click **Start Simulation**. Set speed to **10×** for a demonstration. **Pause** freezes the virtual clock. **End Simulation** closes arrivals and drains orders. Wait for **Completed** before opening the final report or double-clicking **Stop_Project.bat**. **Start New Day** preserves the previous day.
-5. On subsequent launches use the same folder and `.env`. Normal stop/start preserves volumes. Back up `.env` with local data. A new password in that file will not change the login of an existing database.
+5. When moving to a new ZIP, copy the original private `.env`. If it is missing, the launcher can recover the login from this project’s existing SQL container. A fresh installation gets a random password. If only the old SQL volume remains, restore the original login. SQL startup reports its login probe and shows an error if authentication fails. Normal stop/start preserves your history.
 
 | Interface | Host address | What to inspect |
 |---|---|---|
@@ -20,6 +20,12 @@ A five-station restaurant streams item lifecycle events through **Kafka → NiFi
 | Kafka host listener | `localhost:9092` | Optional host Kafka client. Containers use `kafka:29092`. |
 
 All published ports bind to loopback. The Compose network is for local teaching. SQL Server uses the Developer edition. NiFi's canvas uses local HTTP. Spark runs a two-thread local driver with its own application UI.
+
+## Reset before a demonstration
+
+Open **Simulation Control → Reset All**, tick **Erase all project data**, and press **Reset All**. This permanently deletes every session in the project's SQL database, Kafka records and offsets, NiFi storage and Spark checkpoints. The browser briefly disconnects. Keep the launcher open until it reports **Ready**, then open Overview and press **Start Simulation**. The launcher recreates the schema, topics and flow and checks empty business tables, empty Kafka topics, empty NiFi queues and default settings. Docker images and the private `.env` are reused.
+
+If the launcher is closed, open it again to enable the button. An interrupted reset resumes when you launch the same project on the same Docker engine. **Start New Day** keeps previous sessions. On Linux with PowerShell 7 installed, `pwsh -File scripts/start.ps1 -NoBrowser` runs the same launcher and reset listener. Open the dashboard at localhost:8501. Plain Compose startup supports normal monitoring; the launcher handles reset requests.
 
 ## Course lab and existing installations
 
