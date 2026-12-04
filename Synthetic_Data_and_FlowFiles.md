@@ -57,4 +57,54 @@
 2. نفس الـprocessor بيضيف **Attribute** اسمه `message.key`. للبرجر قيمته معرّف القطعة. **Publish cleaned** بياخد منه مفتاح رسالة Kafka الخارجة.
 3. **Validate event schema** بيقرأ المحتوى المنظّف ويتحقق من شكله وأنواع حقوله. الحدث السليم بيروح لـ`kitchen.cleaned`. لو دخل مثال `BROKEN`، سكريبت التنظيف بيبعته لمسار `kitchen.invalid`، والـContent بيبقى فيه `reason` بقيمة `Unknown event_type` و`original` فيه نص الرسالة الأصلية.
 
+## 4. مثال الكولا من شاشة Data Pipeline Monitor
+
+الأوردر `O487` فيه 5 قطع. الرسالة دي تخص قطعة واحدة منهم، الكولا `I1545`، لحظة ما محطة المشروبات بدأت تحضّرها. الداشبورد بيطابق النسختين باستخدام نفس `event_id` المنتهي بـ`E5239`.
+
+### Raw event — kitchen.raw
+
+```json
+{
+  "event_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7-E5239",
+  "session_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7",
+  "event_type": "preparing",
+  "event_time": "2026-12-05T14:11:17+00:00",
+  "item_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7-I1545",
+  "order_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7-O487",
+  "order_size": 5,
+  "item_name": " cola ",
+  "category": "drinks",
+  "station_id": "drinks",
+  "sla_seconds": "75"
+}
+```
+
+### After NiFi — kitchen.cleaned
+
+```json
+{
+  "event_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7-E5239",
+  "session_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7",
+  "event_time": "2026-12-05T14:11:17Z",
+  "event_type": "PREPARING",
+  "station_id": "DRINKS",
+  "category": "Drinks",
+  "item_name": "Cola",
+  "sla_seconds": 75,
+  "order_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7-O487",
+  "item_id": "672b4fc4-d749-400a-a9b8-ffe655eee0b7-I1545",
+  "order_size": 5
+}
+```
+
+| الحقل | قبل NiFi | بعد NiFi |
+|---|---|---|
+| `event_type` | `"preparing"` | `"PREPARING"` |
+| `item_name` | `" cola "` | `"Cola"` حسب المنيو، بعد إزالة المسافات |
+| `station_id` / `category` | `"drinks"` / `"drinks"` | `"DRINKS"` رمز المحطة، و`"Drinks"` اسم الفئة |
+| `event_time` | ينتهي بـ`+00:00` | ينتهي بـ`Z`، والاتنين نفس اللحظة بتوقيت UTC |
+| `sla_seconds` | `"75"` نص | `75` رقم، وهو حد التحضير بالثواني |
+
+المعرّفات الأربعة وحجم الأوردر فضلوا زي ما هم. ترتيب الحقول في JSON ممكن يتغيّر من غير ما يتغيّر معناها. اللي ظاهر في الصورتين هو **محتوى الرسالة**؛ الـFlowFile Attributes زي `kafka.offset` بتتنقل بشكل منفصل.
+
 **للمناقشة:** لو عايز تعرف «البرجر بدأ تحضيره إمتى؟» بص على `event_type` و`event_time` في الـContent. لو عايز تعرف «NiFi قرا الرسالة دي منين؟» بص على `kafka.topic` و`kafka.partition` و`kafka.offset` في الـAttributes.
