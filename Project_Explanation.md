@@ -225,7 +225,30 @@ Spark splits data into pieces and performs work on those pieces. Hadoop MapReduc
 
 ## 10. Microsoft SQL Server
 
-**RestaurantDB** is the shared memory that survives a service restart. Spark reads and writes it through **JDBC** (Java Database Connectivity) and Microsoft's JDBC driver. Python opens SQL connections with **pyodbc** and Microsoft ODBC Driver 18. Operational times are stored as whole seconds since the Unix epoch. The worker heartbeat uses real UTC time.
+**RestaurantDB** stores the live kitchen state, the cleaned event history and the results shown on the dashboard. The `sql-data` Docker volume keeps the database across normal restarts. Spark reads and writes it through **JDBC** (Java Database Connectivity) and Microsoft's JDBC driver. Python opens SQL connections with **pyodbc** and Microsoft ODBC Driver 18. Operational times are stored as whole seconds since the Unix epoch. The worker heartbeat uses real UTC time.
+
+### Follow one business day through SQL
+
+1. **Prepare the database.** Once SQL Server accepts a login and runs `SELECT 1`, the Compose `schema` service runs `database/initialize.py`. It connects to `master`, splits `database.sql` at the `GO` lines and runs each part. The script creates missing tables in `RestaurantDB` and inserts one control row with ID 1 if needed. Its initial settings are Normal Traffic, speed 1× and arrival factor 1. With no session selected, the dashboard displays **Ready**.
+2. **Open the day.** Pressing **Start Simulation** calls `command()`. It locks the control row, checks the current session and status, inserts a Running day in `SimulationSessions`, and puts its ID in `SimulationControl`. These changes commit together. The same lock keeps a button click and the worker from changing the controls at the same time.
+3. **Save the kitchen before sending.** The worker reads that day and saves its queues, cooking jobs and simulated time. It also saves outgoing events in `pending`. It sends them to `kitchen.raw` and clears the list after Kafka acknowledges the sends. If the worker stops between those steps, it can send the saved IDs again. At this point SQL has the simulator's saved work. The reporting tables get their rows later, through Spark.
+4. **Commit the cleaned events.** NiFi routes valid messages to `kitchen.cleaned` and rejects to `kitchen.invalid`. Spark reads the cleaned topic. For each affected day, `store_batch()` uses JDBC to insert each unseen event ID, its simulated time and its cleaned JSON into `ProcessedEvents`. This first commit lets Spark read the saved rows through a separate JDBC connection. A repeated ID adds no second history row.
+5. **Commit the results.** `refresh_day()` reads that day's event history, so a PREPARING event from one batch can meet a READY event from a later batch. Spark uses the latest event time as the clock, rebuilds each item's state and calculates the reports. It replaces the day's five result tables in one transaction. It deletes child rows first and writes orders before their items, then alerts after their items. It also saves a station sample in `MetricHistory`. Reprocessing the same sample time replaces that sample. If processing stops between the two commits, a retry can rebuild the results from the saved events.
+6. **Read the day on screen.** Streamlit joins the control row to its session to show the clock and status. For the selected business date, `day_data()` reads the result tables and queue samples using that session ID. The dashboard refreshes every four real seconds, so a new Kafka event can appear on screen after Spark finishes its batch and SQL commits the results.
+7. **Close and keep the day.** **End Simulation** sets the session to Closing. Once the kitchen drains, the worker records the expected valid-event count and sends FINAL. Spark marks the session Completed and sets `closed_at` only when SQL has the expected number of unique events, a FINAL event, and no open order for that session. Starting a new day creates another session ID. Earlier days stay available for review.
+
+### Example for the discussion
+
+Suppose one order contains one juice with a 75-second prep limit. These times are simulated UTC. Each row shows what SQL can contain after Spark processes the event.
+
+| Event | What changes in RestaurantDB |
+|---|---|
+| PLACED at 12:00:00 | The event goes into `ProcessedEvents`. The order is OPEN with one item and zero ready. The juice counts as waiting at DRINKS. |
+| PREPARING at 12:00:10 | The item has waited 10 seconds. It leaves the queue and its prep clock starts. |
+| CLOCK at 12:01:30 | If Spark processes this clock before READY, prep is 80 seconds. `SLAAlerts` shows Active with 5 seconds of delay. The threshold was first exceeded at 12:01:26. |
+| READY at 12:01:34 | Final prep is 84 seconds. The alert for that item becomes Resolved with 9 seconds of delay. The order has one ready item and becomes READY. The 84 seconds enter the Drinks category average. |
+
+### Tables and relationships
 
 | Actual table | What one row means | Important columns |
 |---|---|---|
